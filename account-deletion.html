@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hesap ve veri silme — PiLive</title>
+  <meta name="description" content="PiLive uygulaması için hesap silme ve kişisel verilerin kaldırılması talebi." />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7edf5;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --accent-hover: #5c9dff;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    section {
+      margin-bottom: 2rem;
+    }
+
+    h2 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin: 0 0 1rem;
+      color: var(--text);
+    }
+
+    ol.steps {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+
+    ol.steps li {
+      margin-bottom: 0.75rem;
+      padding-left: 0.35rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.35rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      width: 38%;
+    }
+
+    tr:last-child td,
+    tr:last-child th {
+      border-bottom: none;
+    }
+
+    .note {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-top: 1rem;
+    }
+
+    .form-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .field textarea {
+      min-height: 6rem;
+      resize: vertical;
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]):focus,
+    .field textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .field-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .check-row input[type="checkbox"] {
+      margin-top: 0.25rem;
+      flex-shrink: 0;
+      width: auto;
+    }
+
+    .field.check-row label {
+      margin-bottom: 0;
+      flex: 1;
+      min-width: 0;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .submit-row {
+      margin-top: 0.5rem;
+    }
+
+    button[type="submit"] {
+      padding: 0.65rem 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button[type="submit"]:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .form-status {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .form-status.is-visible {
+      display: block;
+    }
+
+    .form-status.success {
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .form-status.error {
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Hesap ve veri silme talebi</h1>
+    </header>
+
+    <section aria-labelledby="steps-heading">
+      <h2 id="steps-heading">Hesap silme için izlenmesi gereken adımlar</h2>
+      <div class="card">
+        <ol class="steps">
+          <li>
+            Aşağıdaki formu <strong>kayıtlı e-posta adresinizle</strong> doldurun ve <strong>«Talebi gönder»</strong> düğmesine basın. Talep, geliştirici ekibinize iletilir.
+          </li>
+          <li>
+            Formda <strong>hesabınızı tanımlayabileceğimiz bilgileri</strong> yazın: uygulamadaki kullanıcı adı, e-posta veya kullanıcı kimliği (güvenliğiniz için gereksiz kişisel veri eklemeyin).
+          </li>
+          <li>
+            Talebiniz doğrulandıktan sonra hesabınız ve aşağıda belirtilen kapsamdaki veriler silinir veya anonimleştirilir. İşlem süresi genellikle <strong>30 gün</strong> içindedir; yasal zorunluluklar için saklanan veriler aşağıdaki tabloda açıklanmıştır.
+          </li>
+        </ol>
+        <p class="note">
+          Form gönderimi için sayfada küçük bir yapılandırma gerekir: aşağıdaki kodda <strong>WEB3FORMS_ACCESS_KEY</strong> değerini, <a href="https://web3forms.com" rel="noopener noreferrer" style="color: var(--accent);">web3forms.com</a> üzerinden aldığınız erişim anahtarıyla değiştirin; bildirimler kayıtlı e-posta adresinize düşer. İsterseniz kendi sunucunuzda bir uç noktaya yönlendirmek için gönderim adresini script içinde değiştirebilirsiniz.
+        </p>
+        <form id="deletion-form" class="form-fields" novalidate>
+          <input type="checkbox" name="botcheck" class="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />
+          <div class="field">
+            <label for="email">E-posta adresiniz <span aria-hidden="true">*</span></label>
+            <input id="email" name="email" type="email" required autocomplete="email" placeholder="ornek@posta.com" />
+            <p class="field-hint">Hesabınızla ilişkili adresi yazın; doğrulama ve yanıt için kullanılır.</p>
+          </div>
+          <div class="field">
+            <label for="account">Hesap / kullanıcı bilgisi <span aria-hidden="true">*</span></label>
+            <input id="account" name="account" type="text" required autocomplete="off" placeholder="Kullanıcı adı, kullanıcı ID veya uygulamadaki e-posta" />
+          </div>
+          <div class="field">
+            <label for="extra">Ek açıklama (isteğe bağlı)</label>
+            <textarea id="extra" name="extra" autocomplete="off" placeholder="Talebinizle ilgili kısa not"></textarea>
+          </div>
+          <div class="field check-row">
+            <input id="confirm" name="confirm" type="checkbox" required />
+            <label for="confirm">PiLive hesabımın ve bu sayfada açıklanan kapsamda mümkün olan verilerimin silinmesini talep ediyorum.</label>
+          </div>
+          <div class="submit-row">
+            <button type="submit" id="submit-btn">Talebi gönder</button>
+          </div>
+          <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
+    <section aria-labelledby="data-heading">
+      <h2 id="data-heading">Silinen veriler, saklanan veriler ve saklama süreleri</h2>
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Veri türü</th>
+              <th scope="col">Durum</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Hesap profili (kullanıcı adı, profil bilgileri)</th>
+              <td>Silinir veya kalıcı olarak anonimleştirilir.</td>
+            </tr>
+            <tr>
+              <th scope="row">Uygulama içi oluşturduğunuz içerik ve tercihler</th>
+              <td>Silinir veya hesabınızla ilişkisi kaldırılır.</td>
+            </tr>
+            <tr>
+              <th scope="row">Cihaz / kullanım analitiği (anonim istatistikler)</th>
+              <td>Kimlikle ilişkilendirilemeyecek şekilde toplu istatistik olarak tutulabilir; bireysel kayıtlar silinir.</td>
+            </tr>
+            <tr>
+              <th scope="row">Ödeme ve faturalama kayıtları</th>
+              <td>
+                Vergi ve muhasebe mevzuatı gereği <strong>yasal süre boyunca</strong> (örneğin ilgili ülkede öngörülen süre, genelde birkaç yıl) saklanabilir; bu süre sonunda silinir.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Güvenlik ve hukuki süreçler</th>
+              <td>
+                Dolandırıcılık önleme veya yasal yükümlülük için gerekli minimum loglar, <strong>süre sınırlı</strong> olarak tutulabilir; amaç ortadan kalkınca silinir.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          Yukarıdaki liste örnektir. PiLive’ın gerçekte topladığı verileri ve saklama sürelerini <strong>mutlaka</strong> kendi gizlilik politikanız ve veri envanterinizle uyumlu hale getirin. Google Play, sayfanızda silinen / saklanan veri türleri ve ek saklama sürelerinin açıkça belirtilmesini ister.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Son güncelleme: 7 Mayıs 2026. Hesap silme talepleri yukarıdaki form üzerinden iletilir.
+    </footer>
+  </div>
+  <script>
+    (function () {
+      var WEB3FORMS_ACCESS_KEY = "YOUR_WEB3FORMS_ACCESS_KEY";
+
+      var form = document.getElementById("deletion-form");
+      var statusEl = document.getElementById("form-status");
+      var submitBtn = document.getElementById("submit-btn");
+
+      function setStatus(kind, text) {
+        statusEl.textContent = text;
+        statusEl.className = "form-status is-visible " + (kind === "success" ? "success" : "error");
+      }
+
+      function clearStatus() {
+        statusEl.textContent = "";
+        statusEl.className = "form-status";
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        clearStatus();
+
+        if (!form.reportValidity()) {
+          return;
+        }
+
+        if (WEB3FORMS_ACCESS_KEY === "YOUR_WEB3FORMS_ACCESS_KEY" || !WEB3FORMS_ACCESS_KEY) {
+          setStatus("error", "Gönderim henüz yapılandırılmadı. Sayfadaki script bölümünde WEB3FORMS_ACCESS_KEY değerini web3forms.com üzerinden aldığınız anahtarla değiştirin.");
+          return;
+        }
+
+        var email = document.getElementById("email").value.trim();
+        var account = document.getElementById("account").value.trim();
+        var extra = document.getElementById("extra").value.trim();
+        var message = [
+          "PiLive — hesap ve veri silme talebi",
+          "",
+          "Hesap / kullanıcı bilgisi: " + account,
+          extra ? "Ek not: " + extra : null
+        ].filter(Boolean).join("\n");
+
+        submitBtn.disabled = true;
+
+        fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: "Hesap silme talebi — PiLive",
+            from_name: "PiLive kullanıcı talebi",
+            email: email,
+            message: message,
+            botcheck: document.querySelector(".botcheck").checked
+          })
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data.success) {
+              setStatus("success", "Talebiniz alındı. En kısa sürede kayıtlı e-postanıza veya hesabınıza göre işlem yapılacaktır.");
+              form.reset();
+            } else {
+              setStatus("error", (data && data.message) ? String(data.message) : "Gönderilemedi. Lütfen daha sonra tekrar deneyin.");
+            }
+          })
+          .catch(function () {
+            setStatus("error", "Bağlantı hatası. İnternetinizi kontrol edip tekrar deneyin.");
+          })
+          .finally(function () {
+            submitBtn.disabled = false;
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
